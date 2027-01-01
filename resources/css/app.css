@@ -34,6 +34,12 @@
     --color-ink-950: #0b1410;
 }
 
+@theme {
+    /* Chart colours, checked for colour-blind readers */
+    --color-chart-opened: #c98500;
+    --color-chart-resolved: #007a55;
+}
+
 @layer base {
     :focus-visible {
         outline: 3px solid var(--color-brand-400);

@@ -19,3 +19,26 @@ if (sidebar && openButton && backdrop) {
         }
     });
 }
+
+// Pages with live data reload themselves
+const refresh = document.querySelector('[data-refresh]');
+
+if (refresh) {
+    let editing = false;
+    document.addEventListener('input', () => { editing = true; });
+
+    setInterval(() => {
+        if (!document.hidden && !editing) {
+            window.location.reload();
+        }
+    }, Number(refresh.dataset.refresh) * 1000);
+}
+
+// Show progress on slow buttons
+document.querySelectorAll('form[data-busy]').forEach((form) => {
+    form.addEventListener('submit', () => {
+        const button = form.querySelector('button');
+        button.textContent = form.dataset.busy;
+        button.disabled = true;
+    });
+});

@@ -87,61 +87,35 @@
 <div class="overflow-hidden rounded-lg border border-ink-200 bg-white">
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-            <thead class="bg-ink-50 text-xs text-ink-600">
+            <thead class="border-b border-ink-200 text-sm text-ink-600">
                 <tr>
-                    <th class="px-6 py-3.5 font-semibold">Asset Code</th>
-                    <th class="px-6 py-3.5 font-semibold">Asset</th>
-                    <th class="px-6 py-3.5 font-semibold">Category</th>
-                    <th class="px-6 py-3.5 font-semibold">Department</th>
-                    <th class="px-6 py-3.5 font-semibold">Assigned To</th>
-                    <th class="px-6 py-3.5 font-semibold">Status</th>
-                    <th class="px-6 py-3.5 font-semibold text-right">Action</th>
+                    <th scope="col" class="px-5 py-3 font-medium first:pl-6">Asset</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Category</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Department</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Assigned to</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Status</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-ink-100">
                 @forelse ($assets as $asset)
-                    @php
-                        $statusClass = match ($asset->status) {
-                            'Active'       => 'bg-brand-50 text-brand-700',
-                            'Under Repair' => 'bg-amber-50 text-amber-700',
-                            'Retired'      => 'bg-ink-100 text-ink-700',
-                            'Lost'         => 'bg-rose-50 text-rose-700',
-                            default        => 'bg-ink-100 text-ink-700',
-                        };
-                        $dotClass = match ($asset->status) {
-                            'Active'       => 'bg-brand-500',
-                            'Under Repair' => 'bg-amber-500',
-                            'Retired'      => 'bg-ink-400',
-                            'Lost'         => 'bg-rose-500',
-                            default        => 'bg-ink-400',
-                        };
-                    @endphp
-                    <tr class="transition hover:bg-ink-50/70">
-                        <td class="whitespace-nowrap px-6 py-4 tabular-nums text-xs font-medium text-ink-500">
-                            {{ $asset->asset_code }}
-                        </td>
-                        <td class="px-6 py-4">
-                            <div class="font-medium text-ink-900">{{ $asset->name }}</div>
-                            <div class="text-xs text-ink-500">
-                                {{ trim(($asset->brand ?? '') . ' ' . ($asset->model ?? '')) ?: '—' }}
+                    <tr class="hover:bg-brand-50/50">
+                        <td class="py-3.5 pl-6 pr-5">
+                            <div class="flex items-center gap-3.5">
+                                <x-category-icon :category="$asset->category" />
+                                <div class="min-w-0">
+                                    <a href="{{ route('assets.show', $asset) }}" class="font-semibold text-ink-900 hover:underline">{{ $asset->name }}</a>
+                                    <div class="mt-0.5 whitespace-nowrap text-xs tabular-nums text-ink-500">{{ $asset->asset_code }}{{ $asset->brand ? ', '.trim($asset->brand.' '.$asset->model) : '' }}</div>
+                                </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-ink-600">{{ $asset->category }}</td>
-                        <td class="px-6 py-4 text-ink-600">{{ $asset->department?->name ?? '—' }}</td>
-                        <td class="px-6 py-4 text-ink-600">{{ $asset->assignedTo?->name ?? '—' }}</td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}"></span>
-                                {{ $asset->status }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            <a href="{{ route('assets.show', $asset) }}" class="font-semibold text-brand-600 hover:text-brand-700">View</a>
-                        </td>
+                        <td class="px-5 py-3.5 text-ink-700">{{ $asset->category }}</td>
+                        <td class="px-5 py-3.5 text-ink-700">{{ $asset->department?->name ?? 'No department' }}</td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-person :name="$asset->assignedTo?->name" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-status :value="$asset->status" /></td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-14 text-center">
+                        <td colspan="5" class="px-6 py-14 text-center">
                             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-ink-100 text-ink-500">
                                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />

@@ -27,6 +27,8 @@
     @endif
 </div>
 
+<x-network-tabs />
+
 @if (session('success'))
     <div class="mb-5 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">
         {{ session('success') }}
@@ -84,61 +86,37 @@
 <div class="overflow-hidden rounded-lg border border-ink-200 bg-white">
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-            <thead class="bg-ink-50 text-xs text-ink-600">
+            <thead class="border-b border-ink-200 text-sm text-ink-600">
                 <tr>
-                    <th class="px-6 py-3.5 font-semibold">Code</th>
-                    <th class="px-6 py-3.5 font-semibold">Device</th>
-                    <th class="px-6 py-3.5 font-semibold">Type</th>
-                    <th class="px-6 py-3.5 font-semibold">IP Address</th>
-                    <th class="px-6 py-3.5 font-semibold">Location / Dept</th>
-                    <th class="px-6 py-3.5 font-semibold">Status</th>
-                    <th class="px-6 py-3.5 font-semibold">Last Checked</th>
-                    <th class="px-6 py-3.5 font-semibold text-right">Action</th>
+                    <th scope="col" class="px-5 py-3 font-medium first:pl-6">Device</th>
+                    <th scope="col" class="px-5 py-3 font-medium">IP address</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Location</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Recent checks</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Status</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Last checked</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-ink-100">
                 @forelse ($devices as $device)
-                    @php
-                        $statusClass = match ($device->status) {
-                            'Online'  => 'bg-brand-50 text-brand-700',
-                            'Offline' => 'bg-rose-50 text-rose-700',
-                            default   => 'bg-ink-100 text-ink-700',
-                        };
-                        $dotClass = match ($device->status) {
-                            'Online'  => 'bg-brand-500',
-                            'Offline' => 'bg-rose-500',
-                            default   => 'bg-ink-400',
-                        };
-                    @endphp
-                    <tr class="transition hover:bg-ink-50/70">
-                        <td class="px-6 py-4 tabular-nums text-xs font-medium text-ink-500">{{ $device->device_code }}</td>
-                        <td class="px-6 py-4 font-medium text-ink-900">{{ $device->name }}</td>
-                        <td class="px-6 py-4 text-ink-600">{{ $device->type }}</td>
-                        <td class="px-6 py-4 tabular-nums text-xs text-ink-600">{{ $device->ip_address ?? '—' }}</td>
-                        <td class="px-6 py-4 text-ink-600">
-                            {{ $device->department?->name ?? '—' }}
-                            @if ($device->location)
-                                <div class="text-xs text-ink-500">{{ $device->location }}</div>
-                            @endif
+                    <tr class="hover:bg-brand-50/50">
+                        <td class="py-3.5 pl-6 pr-5">
+                            <div class="flex items-center gap-3.5">
+                                <x-category-icon :category="$device->type" />
+                                <div class="min-w-0">
+                                    <a href="{{ route('network.show', $device) }}" class="font-semibold text-ink-900 hover:underline">{{ $device->name }}</a>
+                                    <div class="mt-0.5 whitespace-nowrap text-xs tabular-nums text-ink-500">{{ $device->device_code }}, {{ $device->type }}</div>
+                                </div>
+                            </div>
                         </td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}"></span>
-                                {{ $device->status }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 text-xs text-ink-500">
-                            {{ $device->last_checked_at?->diffForHumans() ?? 'Never' }}
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            <a href="{{ route('network.show', $device) }}" class="font-semibold text-brand-600 hover:text-brand-700">
-                                View
-                            </a>
-                        </td>
+                        <td class="px-5 py-3.5 text-ink-700"><span class="tabular-nums">{{ $device->ip_address ?? 'Not set' }}</span></td>
+                        <td class="px-5 py-3.5 text-ink-700">{{ $device->location ?: ($device->department?->name ?? 'Not set') }}</td>
+                        <td class="min-w-56 px-5 py-3.5"><x-device-history :checks="$device->recentChecks" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-status :value="$device->status" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><span class="whitespace-nowrap">{{ $device->last_checked_at?->diffForHumans(short: true) ?? 'Never' }}</span></td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="px-6 py-12 text-center text-sm text-ink-500">
+                        <td colspan="6" class="px-6 py-12 text-center text-sm text-ink-500">
                             No devices registered yet.
                             @if (auth()->user()->canManageOperations())
                             <a href="{{ route('network.create') }}" class="font-semibold text-brand-600 hover:underline">

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Department;
 use App\Models\Device;
 use App\Models\DeviceCheck;
+use App\Services\AreaStatus;
 use App\Services\NetworkMonitor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -17,7 +19,7 @@ class NetworkController extends Controller
     {
         $facilityId = auth()->user()->facility_id;
 
-        $query = Device::with(['department'])->latest();
+        $query = Device::with(['department', 'recentChecks'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -54,7 +56,9 @@ class NetworkController extends Controller
         $facilityId = auth()->user()->facility_id;
         $departments = Department::where('facility_id', $facilityId)->orderBy('name')->get();
 
-        return view('network.create', compact('departments'));
+        $parents = Device::orderBy('name')->get();
+
+        return view('network.create', compact('departments', 'parents'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -68,17 +72,22 @@ class NetworkController extends Controller
             'mac_address'   => ['nullable', 'string', 'max:64'],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('facility_id', $facilityId)],
             'location'      => ['nullable', 'string', 'max:255'],
+            'parent_id'     => ['nullable', Rule::exists('devices', 'id')->where('facility_id', $facilityId)],
+            'areas'         => ['nullable', 'array'],
+            'areas.*'       => [Rule::exists('departments', 'id')->where('facility_id', $facilityId)],
             'is_monitored'  => ['nullable', 'boolean'],
             'notes'         => ['nullable', 'string', 'max:5000'],
         ]);
 
         $device = Device::create([
-            ...$validated,
+            ...Arr::except($validated, 'areas'),
             'facility_id'  => $facilityId,
             'device_code'  => Device::nextDeviceCode($facilityId),
             'status'       => 'Unknown',
             'is_monitored' => $request->boolean('is_monitored'),
         ]);
+
+        $device->areas()->sync($validated['areas'] ?? []);
 
         return redirect()
             ->route('network.show', $device)
@@ -89,7 +98,7 @@ class NetworkController extends Controller
     {
         $facilityId = auth()->user()->facility_id;
 
-        $device->load(['department']);
+        $device->load(['department', 'parent', 'areas']);
 
         $checks = DeviceCheck::where('device_id', $device->id)
             ->latest('checked_at')
@@ -98,7 +107,9 @@ class NetworkController extends Controller
 
         $departments = Department::where('facility_id', $facilityId)->orderBy('name')->get();
 
-        return view('network.show', compact('device', 'checks', 'departments'));
+        $parents = Device::whereKeyNot($device->id)->orderBy('name')->get();
+
+        return view('network.show', compact('device', 'checks', 'departments', 'parents'));
     }
 
     public function update(Request $request, Device $device): RedirectResponse
@@ -109,23 +120,45 @@ class NetworkController extends Controller
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('facility_id', $facilityId)],
             'ip_address'    => ['nullable', 'ip'],
             'location'      => ['nullable', 'string', 'max:255'],
+            'parent_id'     => ['nullable', Rule::exists('devices', 'id')->where('facility_id', $facilityId), function ($attribute, $value, $fail) use ($device) {
+                if ($this->makesLoop($device, (int) $value)) {
+                    $fail('That device gets its connection from this one, so it cannot be chosen here.');
+                }
+            }],
+            'areas'         => ['nullable', 'array'],
+            'areas.*'       => [Rule::exists('departments', 'id')->where('facility_id', $facilityId)],
             'is_monitored'  => ['nullable', 'boolean'],
             'notes'         => ['nullable', 'string', 'max:5000'],
         ]);
 
         $device->update([
-            ...$validated,
+            ...Arr::except($validated, 'areas'),
             'is_monitored' => $request->boolean('is_monitored'),
         ]);
+
+        if ($request->has('areas_shown')) {
+            $device->areas()->sync($validated['areas'] ?? []);
+        }
 
         return redirect()
             ->route('network.show', $device)
             ->with('success', 'Device updated.');
     }
 
+    public function destroy(Device $device): RedirectResponse
+    {
+        $facilityId = $device->facility_id;
+        $name = $device->name;
+        $device->delete();
+        AreaStatus::record($facilityId);
+
+        return redirect()->route('network.index')->with('success', "{$name} was removed.");
+    }
+
     public function check(Device $device): RedirectResponse
     {
-        NetworkMonitor::checkDevice($device);
+        NetworkMonitor::checkMany([$device]);
+        AreaStatus::record($device->facility_id);
 
         return redirect()
             ->route('network.show', $device)
@@ -137,9 +170,26 @@ class NetworkController extends Controller
         $devices = Device::where('is_monitored', true)->get();
 
         NetworkMonitor::checkMany($devices);
+        $devices->pluck('facility_id')->unique()->each(fn ($id) => AreaStatus::record($id));
 
         return redirect()
             ->route('network.index')
             ->with('success', "Checked {$devices->count()} devices.");
+    }
+
+    /** Would this link make a device depend on itself? */
+    private function makesLoop(Device $device, int $parentId): bool
+    {
+        $seen = [];
+
+        while ($parentId && ! isset($seen[$parentId])) {
+            if ($parentId === $device->id) {
+                return true;
+            }
+            $seen[$parentId] = true;
+            $parentId = (int) Device::whereKey($parentId)->value('parent_id');
+        }
+
+        return false;
     }
 }

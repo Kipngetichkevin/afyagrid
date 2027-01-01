@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\InternetController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\NetworkController;
 use App\Http\Controllers\ReportController;
@@ -47,9 +49,20 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/network', [NetworkController::class, 'index'])->name('network.index');
 
     Route::middleware('role:facility_admin|ict_officer')->group(function () {
+        Route::get('/network/areas', [AreaController::class, 'index'])->name('network.areas');
+        Route::put('/network/areas', [AreaController::class, 'update'])->name('network.areas.update');
+        Route::get('/network/internet', [InternetController::class, 'internet'])->name('network.internet');
+        Route::post('/network/internet/speed-test', [InternetController::class, 'speedTest'])->middleware('throttle:6,10')->name('network.speed-test');
+        Route::get('/network/nodes', [InternetController::class, 'nodes'])->name('network.nodes');
+        Route::post('/network/nodes/scan', [InternetController::class, 'scan'])->name('network.scan');
+        Route::post('/network/nodes/know-all', [InternetController::class, 'knowAll'])->name('network.know-all');
+        Route::post('/network/nodes/{node}/know', [InternetController::class, 'know'])->name('network.know');
+        Route::get('/network/settings', [InternetController::class, 'settings'])->name('network.settings');
+        Route::put('/network/settings', [InternetController::class, 'saveSettings'])->name('network.settings.save');
         Route::get('/network/create', [NetworkController::class, 'create'])->name('network.create');
         Route::post('/network', [NetworkController::class, 'store'])->name('network.store');
         Route::post('/network/check-all', [NetworkController::class, 'checkAll'])->name('network.check-all');
+        Route::delete('/network/{device}', [NetworkController::class, 'destroy'])->name('network.destroy');
         Route::patch('/network/{device}', [NetworkController::class, 'update'])->name('network.update');
         Route::post('/network/{device}/check', [NetworkController::class, 'check'])->name('network.check');
     });

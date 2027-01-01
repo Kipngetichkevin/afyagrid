@@ -24,7 +24,7 @@
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-ink-700">Device name</label>
-                <input name="name" type="text" required value="{{ old('name') }}"
+                <input name="name" type="text" required value="{{ old('name', request('name')) }}"
                        placeholder="e.g. Core Switch 01"
                        class="w-full rounded-md border border-ink-300 px-3.5 py-2.5 text-sm">
             </div>
@@ -38,12 +38,12 @@
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-ink-700">IP Address</label>
-                <input name="ip_address" value="{{ old('ip_address') }}" placeholder="e.g. 192.168.1.1"
+                <input name="ip_address" value="{{ old('ip_address', request('ip')) }}" placeholder="e.g. 192.168.1.1"
                        class="w-full rounded-md border border-ink-300 px-3.5 py-2.5 text-sm tabular-nums">
             </div>
             <div>
                 <label class="mb-1.5 block text-sm font-medium text-ink-700">MAC Address (optional)</label>
-                <input name="mac_address" value="{{ old('mac_address') }}"
+                <input name="mac_address" value="{{ old('mac_address', request('mac')) }}"
                        class="w-full rounded-md border border-ink-300 px-3.5 py-2.5 text-sm tabular-nums">
             </div>
             <div>
@@ -61,6 +61,8 @@
                        class="w-full rounded-md border border-ink-300 px-3.5 py-2.5 text-sm">
             </div>
         </div>
+
+        @include('network._links', ['device' => null])
 
         <label class="flex items-center gap-2 text-sm text-ink-600">
             <input type="checkbox" name="is_monitored" value="1" @checked(! $errors->any() || old('is_monitored')) class="rounded border-ink-300 text-brand-600">

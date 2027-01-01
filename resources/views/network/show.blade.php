@@ -57,6 +57,14 @@
                 <div class="text-sm font-medium text-ink-500">Location</div>
                 <div class="mt-1.5 text-base font-semibold text-ink-900">{{ $device->location ?? '—' }}</div>
             </div>
+            <div class="bg-white p-5">
+                <div class="text-sm font-medium text-ink-500">Gets its connection from</div>
+                <div class="mt-1.5 text-base font-semibold text-ink-900">{{ $device->parent?->name ?? 'Not set' }}</div>
+            </div>
+            <div class="bg-white p-5">
+                <div class="text-sm font-medium text-ink-500">Areas it serves</div>
+                <div class="mt-1.5 text-base font-semibold text-ink-900">{{ $device->areas->pluck('name')->join(', ') ?: 'Not set' }}</div>
+            </div>
         </div>
 
         <div class="overflow-hidden rounded-lg border border-ink-200 bg-white">
@@ -119,6 +127,8 @@
                 <input name="location" value="{{ $device->location }}" class="w-full rounded-md border border-ink-300 px-3 py-2 text-sm">
             </div>
 
+            @include('network._links')
+
             <label class="flex items-center gap-2 text-sm text-ink-600">
                 <input type="checkbox" name="is_monitored" value="1" @checked($device->is_monitored) class="rounded border-ink-300 text-brand-600">
                 Monitoring enabled
@@ -132,6 +142,11 @@
             <button type="submit" class="w-full rounded-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
                 Save Changes
             </button>
+        </form>
+        <form method="POST" action="{{ route('network.destroy', $device) }}" class="mt-4 border-t border-ink-200 pt-4" onsubmit="return confirm('Remove this device and its check history?')">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="w-full rounded-md border border-rose-300 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50">Remove device</button>
         </form>
     </div>
     @endif

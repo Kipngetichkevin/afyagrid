@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Device;
 use App\Models\DeviceCheck;
+use Illuminate\Support\Collection;
 use Symfony\Component\Process\Process;
 
 class NetworkMonitor
@@ -68,7 +69,24 @@ class NetworkMonitor
      */
     public static function checkMany(iterable $devices): void
     {
-        foreach (collect($devices)->chunk(20) as $chunk) {
+        $devices = collect($devices)->values();
+        $results = self::pingAll($devices);
+
+        // Try silent devices once more, so a single lost ping is not reported as a failure
+        $silent = $devices->filter(fn ($device) => $device->ip_address && ! $results[$device->id]['online'])->values();
+        $results = self::pingAll($silent) + $results;
+
+        foreach ($devices as $device) {
+            self::checkDevice($device, $results[$device->id]);
+        }
+    }
+
+    /** @return array<int, array{online: bool, latency_ms: ?int}> results by device ID */
+    private static function pingAll(Collection $devices): array
+    {
+        $results = [];
+
+        foreach ($devices->chunk(20) as $chunk) {
             $running = [];
 
             foreach ($chunk as $device) {
@@ -80,20 +98,24 @@ class NetworkMonitor
                     $process = null;
                 }
 
-                $running[] = [$device, $process];
+                $running[$device->id] = $process;
             }
 
-            foreach ($running as [$device, $process]) {
-                try {
-                    $process?->wait();
-                    $result = $process ? self::readResult($process) : null;
-                } catch (\Throwable $e) {
-                    $result = null;
-                }
+            foreach ($running as $id => $process) {
+                $results[$id] = ['online' => false, 'latency_ms' => null];
 
-                self::checkDevice($device, $result ?? ['online' => false, 'latency_ms' => null]);
+                try {
+                    if ($process) {
+                        $process->wait();
+                        $results[$id] = self::readResult($process);
+                    }
+                } catch (\Throwable $e) {
+                    // stays offline
+                }
             }
         }
+
+        return $results;
     }
 
     public static function checkDevice(Device $device, ?array $result = null): DeviceCheck

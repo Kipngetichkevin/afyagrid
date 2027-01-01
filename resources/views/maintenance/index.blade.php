@@ -80,67 +80,37 @@
 <div class="overflow-hidden rounded-lg border border-ink-200 bg-white">
     <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
-            <thead class="bg-ink-50 text-xs text-ink-600">
+            <thead class="border-b border-ink-200 text-sm text-ink-600">
                 <tr>
-                    <th class="px-6 py-3.5 font-semibold">Request</th>
-                    <th class="px-6 py-3.5 font-semibold">Issue</th>
-                    <th class="px-6 py-3.5 font-semibold">Department</th>
-                    <th class="px-6 py-3.5 font-semibold">Assigned To</th>
-                    <th class="px-6 py-3.5 font-semibold">Priority</th>
-                    <th class="px-6 py-3.5 font-semibold">Status</th>
-                    <th class="px-6 py-3.5 font-semibold text-right">Action</th>
+                    <th scope="col" class="px-5 py-3 font-medium first:pl-6">Request</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Department</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Assigned to</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Priority</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Status</th>
+                    <th scope="col" class="px-5 py-3 font-medium">Cost (KES)</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-ink-100">
                 @forelse ($requests as $item)
-                    @php
-                        $priorityClass = match ($item->priority) {
-                            'Critical' => 'bg-rose-100 text-rose-800 ring-rose-600/20',
-                            'High'     => 'bg-rose-50 text-rose-700 ring-rose-600/20',
-                            'Medium'   => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-                            default    => 'bg-ink-100 text-ink-700 ring-ink-600/20',
-                        };
-                        $statusClass = match ($item->status) {
-                            'Completed'     => 'bg-brand-50 text-brand-700',
-                            'Cancelled'     => 'bg-ink-100 text-ink-600',
-                            'Pending Parts' => 'bg-rose-50 text-rose-700',
-                            'In Progress'   => 'bg-sky-50 text-sky-700',
-                            default         => 'bg-amber-50 text-amber-700',
-                        };
-                        $dotClass = match ($item->status) {
-                            'Completed'     => 'bg-brand-500',
-                            'Cancelled'     => 'bg-ink-400',
-                            'Pending Parts' => 'bg-rose-500',
-                            'In Progress'   => 'bg-sky-500',
-                            default         => 'bg-amber-500',
-                        };
-                    @endphp
-                    <tr class="transition hover:bg-ink-50/70">
-                        <td class="px-6 py-4 tabular-nums text-xs font-medium text-ink-500">{{ $item->request_number }}</td>
-                        <td class="px-6 py-4">
-                            <div class="font-medium text-ink-900">{{ $item->title }}</div>
-                            <div class="text-xs text-ink-500">{{ $item->category }}</div>
+                    <tr class="hover:bg-brand-50/50">
+                        <td class="py-3.5 pl-6 pr-5">
+                            <div class="flex items-center gap-3.5">
+                                <x-category-icon :category="$item->category" />
+                                <div class="min-w-0">
+                                    <a href="{{ route('maintenance.show', $item) }}" class="font-semibold text-ink-900 hover:underline">{{ $item->title }}</a>
+                                    <div class="mt-0.5 whitespace-nowrap text-xs tabular-nums text-ink-500">{{ $item->request_number }}, {{ $item->category }}</div>
+                                </div>
+                            </div>
                         </td>
-                        <td class="px-6 py-4 text-ink-600">{{ $item->department?->name ?? '—' }}</td>
-                        <td class="px-6 py-4 text-ink-600">{{ $item->assignedTo?->name ?? 'Unassigned' }}</td>
-                        <td class="px-6 py-4">
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset {{ $priorityClass }}">
-                                {{ $item->priority }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
-                                <span class="h-1.5 w-1.5 rounded-full {{ $dotClass }}"></span>
-                                {{ $item->status }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 text-right">
-                            <a href="{{ route('maintenance.show', $item) }}" class="font-semibold text-brand-600 hover:text-brand-700">View</a>
-                        </td>
+                        <td class="px-5 py-3.5 text-ink-700">{{ $item->department?->name ?? 'No department' }}</td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-person :name="$item->assignedTo?->name" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-priority :value="$item->priority" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><x-status :value="$item->status" /></td>
+                        <td class="px-5 py-3.5 text-ink-700"><span class="tabular-nums">{{ $item->cost ? number_format((float) $item->cost) : 'Not recorded' }}</span></td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="7" class="px-6 py-12 text-center text-sm text-ink-500">
+                        <td colspan="6" class="px-6 py-12 text-center text-sm text-ink-500">
                             No maintenance requests yet.
                             <a href="{{ route('maintenance.create') }}" class="font-semibold text-brand-600 hover:underline">Create the first request</a>
                         </td>
