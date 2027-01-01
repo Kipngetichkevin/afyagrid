@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+
+    /* Brand: surgical green */
+    --color-brand-50: #eaf4ef;
+    --color-brand-100: #d0e7dc;
+    --color-brand-200: #a6d1be;
+    --color-brand-300: #74b59b;
+    --color-brand-400: #459678;
+    --color-brand-500: #23795d;
+    --color-brand-600: #12664c;
+    --color-brand-700: #0c523d;
+    --color-brand-800: #0a4131;
+    --color-brand-900: #083328;
+    --color-brand-950: #052219;
+
+    /* Ink: neutrals with a little green in them */
+    --color-ink-50: #f4f7f5;
+    --color-ink-100: #e9eeeb;
+    --color-ink-200: #d7dfdb;
+    --color-ink-300: #b9c5bf;
+    --color-ink-400: #85948d;
+    --color-ink-500: #5c6b64;
+    --color-ink-600: #45534d;
+    --color-ink-700: #33403a;
+    --color-ink-800: #222d28;
+    --color-ink-900: #14201b;
+    --color-ink-950: #0b1410;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 3px solid var(--color-brand-400);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    input:not([type='checkbox']),
+    select,
+    textarea {
+        background-color: #fff;
+    }
+
+    h1,
+    h2 {
+        text-wrap: balance;
+    }
+}
